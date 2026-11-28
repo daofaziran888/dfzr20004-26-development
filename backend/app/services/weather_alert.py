@@ -15,3 +15,5 @@ class WeatherAlertService(BaseModuleService):
     NEGATIVE_ACTIONS = []
 
     REF_FIELDS = ["route_id"]
+    # 侧风预警允许在登记时直接给出“空载上限/重载上限”等扩展字段。
+    ALLOW_EXTRA_VALUES = True

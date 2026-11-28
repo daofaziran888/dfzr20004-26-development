@@ -15,6 +15,8 @@ class BaseModuleService:
     ACTION_RULES: dict[str, str] = {}
     NEGATIVE_ACTIONS: list[str] = []
     REF_FIELDS: list[str] = []
+    # 允许登记时保留 LIST_FIELDS 之外的附加字段（如侧风限额、载重状态等业务扩展字段）。
+    ALLOW_EXTRA_VALUES = False
 
     def list_entries(
         self,
@@ -53,6 +55,7 @@ class BaseModuleService:
             return None, missing
         rows = store.rows(self.MODULE)
         entry = {"id": max((int(row.get("id", 0)) for row in rows), default=0) + 1}
+        known_fields = set(self.LIST_FIELDS) | set(self.REF_FIELDS)
         entry.update({field: values.get(field) for field in self.LIST_FIELDS})
         # 跨模块引用字段也写入
         for field in self.REF_FIELDS:
@@ -63,6 +66,12 @@ class BaseModuleService:
                         entry[field] = int(val)
                     except (ValueError, TypeError):
                         entry[field] = val
+        if self.ALLOW_EXTRA_VALUES:
+            for field, val in values.items():
+                if field in known_fields or field in ("id", "status", "pending", "abnormal"):
+                    continue
+                if val is not None and val != "":
+                    entry[field] = val
         entry["status"] = self.STATUS_ORDER[0]
         entry["pending"] = True
         entry["abnormal"] = False
